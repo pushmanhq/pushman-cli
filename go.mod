@@ -1,6 +1,6 @@
 module github.com/pushmanhq/pushman-cli
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/google/jsonschema-go v0.4.3

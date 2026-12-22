@@ -32,10 +32,12 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           printf '%s\n' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
       - name: Resolve immutable source and refuse published releases
         id: source
         env:
@@ -61,6 +63,7 @@ jobs:
     needs: [resolve, quality]
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - os: windows-latest
@@ -73,10 +76,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
+
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: true
+
       - name: Build and qualify final installer bytes
         shell: pwsh
         env:
@@ -92,6 +97,7 @@ jobs:
           $compiler = .\scripts\ensure-inno-setup.ps1
           $candidate = .\scripts\build-windows-installer.ps1 -Version $version -Architecture $env:RELEASE_ARCH -Executable .bin\pushman.exe -Compiler $compiler
           .\scripts\test-windows-installer.ps1 -Installer $candidate.Installer -Executable .bin\pushman.exe -Version $version -Architecture $env:RELEASE_ARCH -Compiler $compiler
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer-${{ matrix.arch }}
@@ -107,16 +113,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: windows-installer-*
           path: windows-dist
           merge-multiple: true
+
       - name: Prepare pinned Microsoft WinGet client
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: .\scripts\ensure-winget.ps1
+
       - name: Generate and validate manifests from qualified installers
         shell: pwsh
         env:
@@ -125,6 +134,7 @@ jobs:
           .\scripts\new-winget-manifests.ps1 -Tag $env:RELEASE_TAG -InstallerDirectory windows-dist -RequireWinget
           $version = $env:RELEASE_TAG.Substring(1)
           Compress-Archive -Path dist\winget\manifests -DestinationPath "windows-dist\pushman_${version}_winget.zip"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: winget-bundle
@@ -145,19 +155,23 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ needs.resolve.outputs.tag }}
+
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: true
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: windows-installer-*
           path: windows-dist
           merge-multiple: true
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: winget-bundle
           path: windows-dist
+
       - name: Check source did not move
         env:
           RELEASE_COMMIT: ${{ needs.resolve.outputs.commit }}
@@ -165,6 +179,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
           test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$RELEASE_COMMIT"
+
       - name: Build draft release
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
@@ -174,6 +189,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ needs.resolve.outputs.tag }}
+
       - name: Verify both installers are checksummed
         env:
           RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
@@ -184,15 +200,18 @@ jobs:
             test "$(awk -v name="$name" '$2 == name {count++} END {print count+0}' dist/checksums.txt)" = 1
             awk -v name="$name" '$2 == name' dist/checksums.txt | (cd windows-dist && sha256sum -c -)
           done
+
       - name: Attest final release assets
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-checksums: dist/checksums.txt
+
       - name: Publish qualified and attested draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
         run: gh release edit "$RELEASE_TAG" --draft=false
+
       - name: Update Homebrew tap
         if: env.TAP_DEPLOY_KEY != ''
         env:
