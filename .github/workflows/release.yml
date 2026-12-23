@@ -77,10 +77,25 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.commit }}
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: jdx/mise-action@v5
+        env:
+          TMPDIR: ${{ runner.temp }}
+          NODE_USE_ENV_PROXY: "1"
+          # Manual releases can target tags that predate mise.toml.
+          MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS: go
         with:
-          go-version-file: go.mod
-          cache: true
+          cache: false
+
+      - name: Verify Go version
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          $expected = 'go' + (Select-String -Path go.mod -Pattern '^go\s+(\S+)').Matches.Groups[1].Value
+          $actual = go env GOVERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($actual -ne $expected) { throw "Expected $expected, got $actual" }
+          go version
 
       - name: Build and qualify final installer bytes
         shell: pwsh
@@ -156,10 +171,13 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.resolve.outputs.tag }}
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: jdx/mise-action@v5
+        env:
+          TMPDIR: ${{ runner.temp }}
+          NODE_USE_ENV_PROXY: "1"
+          MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS: go
         with:
-          go-version-file: go.mod
-          cache: true
+          cache: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
