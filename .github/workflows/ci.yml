@@ -28,7 +28,7 @@ jobs:
         with:
           ref: ${{ inputs.source_ref || github.ref }}
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         env:
           TMPDIR: ${{ runner.temp }}
           NODE_USE_ENV_PROXY: "1"
@@ -95,7 +95,7 @@ jobs:
         with:
           ref: ${{ inputs.source_ref || github.ref }}
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         env:
           TMPDIR: ${{ runner.temp }}
           NODE_USE_ENV_PROXY: "1"
