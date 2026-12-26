@@ -7,6 +7,10 @@ updates:
       day: monday
       time: "06:00"
       timezone: Asia/Seoul
+    # CodeQL init/analyze must use the same action version in one workflow.
+    groups:
+      codeql-actions:
+        patterns: ["github/codeql-action/*"]
     open-pull-requests-limit: 5
   - package-ecosystem: gomod
     directory: /
