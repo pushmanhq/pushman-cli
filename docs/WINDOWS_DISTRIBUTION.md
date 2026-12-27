@@ -6,10 +6,10 @@ Manifest-validation jobs prepare WinGet 1.29.380 with Microsoft's pinned `Micros
 
 ## Release gates
 
-Push a new immutable `v<major>.<minor>.<patch>` tag after review and merge, or dispatch Release with an existing unpublished tag. Published releases cannot be rebuilt or have their assets replaced. A correction gets a new version.
+Create a new immutable `v<major>.<minor>.<patch>` tag after review and merge, then explicitly dispatch Release with that existing unpublished tag. Tag push alone does not publish. Published releases cannot be rebuilt or have their assets replaced. A correction gets a new version.
 
 1. Resolve and validate the tag's exact commit. Refuse an already public release.
-2. Run the reusable full CI at that commit: Linux formatting/generation/race/vet/vulnerability checks, macOS tests/build, native Windows x64/ARM64 credential/shell/console/MCP/ZIP checks, installer lifecycle, and WinGet manifest validation.
+2. Run the reusable full CI at that commit: Linux formatting/generation/unit/vet/vulnerability checks, macOS tests/build, native Windows x64/ARM64 credential/shell/console/MCP/ZIP checks, installer lifecycle, and WinGet manifest validation.
 3. Build both final installers on native Windows. Test those exact bytes through install, reinstall, update/rollback fixtures, PATH opt-out and preexisting-entry handling, and uninstall. No installer is rebuilt after qualification.
 4. Generate and validate the WinGet submission bundle from the final files and immutable tag URLs.
 5. GoReleaser builds the six existing archives and adds both installers and the bundle to a **draft** release. All final files enter `checksums.txt`.

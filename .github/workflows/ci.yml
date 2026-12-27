@@ -80,7 +80,9 @@ jobs:
       - name: Build
         run: go build -trimpath ./cmd/pushman
 
+  # Native macOS/Windows behavior remains mandatory for the exact manual release.
   portability:
+    if: inputs.source_ref != ''
     needs: test
     name: Build (${{ matrix.os }})
     strategy:
