@@ -5,21 +5,28 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "06:00"
+      time: "08:30"
       timezone: Asia/Seoul
     # CodeQL init/analyze must use the same action version in one workflow.
     groups:
       codeql-actions:
         patterns: ["github/codeql-action/*"]
+      github-actions-minor-patch:
+        update-types:
+          - minor
+          - patch
     open-pull-requests-limit: 5
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
       day: monday
-      time: "06:15"
+      time: "08:30"
       timezone: Asia/Seoul
     groups:
       go-dependencies:
         patterns: ['*']
+        update-types:
+          - minor
+          - patch
     open-pull-requests-limit: 5
